@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <!DOCTYPE html>
+    <html lang="es">
+
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>¡Feliz Cumpleaños Priscila!</title>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+        <link
+            href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@300;400;700&display=swap"
+            rel="stylesheet">
+        <style>
+            body {
+                margin: 0;
+                padding: 0;
+                overflow: hidden;
+                /* Blue/Violet Fantasy Background */
+                /* Fixed background can cause issues on mobile, using simple cover */
+                background: url('fondo.png') no-repeat center center;
+                background-size: cover;
+                font-family: 'Montserrat', sans-serif;
+                height: 100vh;
+                /* Ensure full height */
+                width: 100vw;
+            }
+
+            canvas {
+                display: block;
+            }
+        </style>
+    </head>
+
+<body>
+
+    <script>
+        // Module aliases
+        const Engine = Matter.Engine,
+            Render = Matter.Render,
+            Runner = Matter.Runner,
+            Bodies = Matter.Bodies,
+            Composite = Matter.Composite,
+            Events = Matter.Events,
+            Mouse = Matter.Mouse,
+            MouseConstraint = Matter.MouseConstraint,
+            Common = Matter.Common,
+            Vector = Matter.Vector;
+
+        // Create engine
+        const engine = Engine.create();
+        engine.world.gravity.y = -0.02; // Very gentle upward float
+
+        // Create renderer
+        const render = Render.create({
+            element: document.body,
+            engine: engine,
+            options: {
+                width: window.innerWidth,
+                height: window.innerHeight,
+                wireframes: false,
+                background: 'transparent',
+                pixelRatio: window.devicePixelRatio // Optimize for high DPI screens
+            }
+        });
+
+        // --- Helpers ---
+
+        function createTextBody(x, y, text, fontSize = 40, fontFamily = 'Montserrat', color = '#ffffff', isScript = false) {
+            const width = text.length * (fontSize * (isScript ? 0.4 : 0.6)) + 40;
+            const height = fontSize + 40;
+
+            const body = Bodies.rectangle(x, y, width, height, {
+                restitution: 0.9,
+                frictionAir: 0.05,
+                render: {
+                    fillStyle: 'rgba(255, 255, 255, 0.0)', // Transparent body
+                    strokeStyle: 'rgba(255, 255, 255, 0.0)', // No border
+                    lineWidth: 0
+                },
+                chamfer: { radius: 10 },
+                label: 'text'
+            });
+
+            body.plugin = {
+                type: 'text',
+                text: text,
+                fontSize: fontSize,
+                fontFamily: fontFamily,
+                textColor: color
+            };
+
+            return body;
+        }
+
+        function createBalloon(x, y, radius, color) {
+            const body = Bodies.circle(x, y, radius, {
+                restitution: 0.9,
+                frictionAir: 0.05,
+                render: {
+                    fillStyle: color,
+                    strokeStyle: 'rgba(255,255,255,0.2)',
+                    lineWidth: 1
+                },
+                label: 'balloon'
+            });
+            body.plugin = { type: 'balloon', color: color, radius: radius };
+            return body;
+        }
+
+        // --- Create Bodies ---
+
+        // 1. Organic Photo (Soft Blend)
+        const photoRadius = 130;
+        const photoBody = Bodies.circle(window.innerWidth / 2, window.innerHeight / 2, photoRadius, {
+            restitution: 0.7,
+            frictionAir: 0.05,
+            angle: 0,
+            render: {
+                fillStyle: 'rgba(0,0,0,0)', // Fully handled by custom render
+                strokeStyle: 'rgba(0,0,0,0)',
+                lineWidth: 0
+            },
+            label: 'photo'
+        });
+        const img = new Image();
+        img.src = 'image_7af570.jpg';
+        photoBody.plugin = { type: 'photo', image: img, radius: photoRadius };
+
+
+        // 2. Text Bodies (High Contrast)
+        // Title with Name
+        const titleText = createTextBody(window.innerWidth / 2, window.innerHeight / 2 - 280, "¡Feliz Cumpleaños Priscila!", 80, 'Great Vibes', '#ffffff', true);
+
+        const msg1 = createTextBody(window.innerWidth / 2 - 180, window.innerHeight / 2 + 180, "Mi amor que cada sueño", 28, 'Montserrat', '#ffffff');
+        const msg2 = createTextBody(window.innerWidth / 2 + 180, window.innerHeight / 2 + 230, "tuyo encuentre camino", 28, 'Montserrat', '#ffffff');
+        const msg3 = createTextBody(window.innerWidth / 2, window.innerHeight / 2 + 280, "y yo pueda acompañarte en todos", 28, 'Montserrat', '#ffffff');
+
+
+        // 3. Balloons (Blue/Violet/Silver)
+        const balloons = [];
+        const balloonColors = ['#54a0ff', '#5f27cd', '#48dbfb', '#c8d6e5', '#a29bfe'];
+
+        for (let i = 0; i < 12; i++) {
+            const x = Math.random() * window.innerWidth;
+            const y = window.innerHeight + 100 + Math.random() * 500;
+            const r = 25 + Math.random() * 25;
+            const color = balloonColors[Math.floor(Math.random() * balloonColors.length)];
+            balloons.push(createBalloon(x, y, r, color));
+        }
+
+        // 4. Walls
+        const wallOptions = { isStatic: true, render: { visible: false } };
+        let walls = [];
+        function createWalls() {
+            const thickness = 200;
+            return [
+                Bodies.rectangle(window.innerWidth / 2, -thickness, window.innerWidth * 2, thickness, wallOptions),
+                Bodies.rectangle(window.innerWidth / 2, window.innerHeight + thickness / 2, window.innerWidth, thickness, wallOptions),
+                Bodies.rectangle(window.innerWidth + thickness / 2, window.innerHeight / 2, thickness, window.innerHeight * 2, wallOptions),
+                Bodies.rectangle(-thickness / 2, window.innerHeight / 2, thickness, window.innerHeight * 2, wallOptions)
+            ];
+        }
+        walls = createWalls();
+
+        Composite.add(engine.world, [photoBody, titleText, msg1, msg2, msg3, ...balloons, ...walls]);
+
+        // --- Mouse Control ---
+        const mouse = Mouse.create(render.canvas);
+        const mouseConstraint = MouseConstraint.create(engine, {
+            mouse: mouse,
+            constraint: {
+                stiffness: 0.2,
+                render: { visible: false }
+            }
+        });
+        Composite.add(engine.world, mouseConstraint);
+        render.mouse = mouse;
+
+        // --- Particles System ---
+        const particles = [];
+        function createParticle() {
+            return {
+                x: Math.random() * window.innerWidth,
+                y: window.innerHeight + 10,
+                vx: (Math.random() - 0.5) * 1,
+                vy: -1 - Math.random() * 2,
+                size: Math.random() * 3,
+                alpha: 1,
+                life: 100 + Math.random() * 100
+            };
+        }
+        // Init some particles
+        for (let i = 0; i < 50; i++) particles.push(createParticle());
+
+        // --- Custom Rendering ---
+        Events.on(render, 'afterRender', function () {
+            const ctx = render.context;
+            const bodies = Composite.allBodies(engine.world);
+
+            // 1. Draw Particles (Background layer)
+            ctx.save();
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.005;
+
+                if (p.alpha <= 0) {
+                    particles[i] = createParticle(); // Reset
+                } else {
+                    ctx.globalAlpha = p.alpha;
+                    ctx.fillStyle = "white";
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+            ctx.restore();
+
+
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            for (let i = 0; i < bodies.length; i += 1) {
+                const body = bodies[i];
+
+                if (!body.plugin) continue;
+
+                ctx.save();
+                ctx.translate(body.position.x, body.position.y);
+                ctx.rotate(body.angle);
+
+                if (body.plugin.type === 'text') {
+                    // High Contrast Glow
+                    ctx.shadowColor = "rgba(255, 255, 255, 0.8)";
+                    ctx.shadowBlur = 15;
+                    ctx.font = `${body.plugin.fontSize}px '${body.plugin.fontFamily}'`;
+                    ctx.fillStyle = body.plugin.textColor;
+                    ctx.fillText(body.plugin.text, 0, 0);
+
+                    // Double stroke for extra readability
+                    ctx.shadowBlur = 0;
+                    ctx.strokeStyle = "rgba(0,0,0,0.3)";
+                    ctx.lineWidth = 3;
+                    ctx.strokeText(body.plugin.text, 0, 0);
+                    ctx.fillText(body.plugin.text, 0, 0);
+                }
+                else if (body.plugin.type === 'photo') {
+                    const r = body.plugin.radius;
+                    const size = r * 2;
+
+                    // Mobile-friendly Glow (Gradient instead of shadowBlur)
+                    const glowGrad = ctx.createRadialGradient(0, 0, r * 0.9, 0, 0, r + 20);
+                    glowGrad.addColorStop(0, "rgba(255,255,255,0.8)");
+                    glowGrad.addColorStop(1, "rgba(255,255,255,0)");
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r + 20, 0, Math.PI * 2);
+                    ctx.fillStyle = glowGrad;
+                    ctx.fill();
+
+                    // Draw Image clipped
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, Math.PI * 2);
+                    ctx.clip();
+
+                    if (body.plugin.image.complete) {
+                        ctx.drawImage(body.plugin.image, -r, -r, size, size);
+                    } else {
+                        ctx.fillStyle = '#ccc';
+                        ctx.fillRect(-r, -r, size, size);
+                    }
+
+                    // Soft inner edge
+                    const innerGrad = ctx.createRadialGradient(0, 0, r * 0.85, 0, 0, r);
+                    innerGrad.addColorStop(0, "rgba(255,255,255,0)");
+                    innerGrad.addColorStop(1, "rgba(255,255,255,0.8)");
+                    ctx.fillStyle = innerGrad;
+                    ctx.fill();
+
+                    ctx.restore();
+                }
+                else if (body.plugin.type === 'balloon') {
+                    const r = body.plugin.radius;
+                    const color = body.plugin.color;
+
+                    const grd = ctx.createRadialGradient(-r / 3, -r / 3, r / 5, 0, 0, r);
+                    grd.addColorStop(0, "rgba(255,255,255,0.9)");
+                    grd.addColorStop(0.3, color);
+                    grd.addColorStop(1, "rgba(0,0,0,0.4)");
+
+                    ctx.beginPath();
+                    ctx.arc(0, 0, r, 0, 2 * Math.PI);
+                    ctx.fillStyle = grd;
+                    ctx.fill();
+
+                    // String
+                    ctx.beginPath();
+                    ctx.moveTo(0, r);
+                    ctx.quadraticCurveTo(10, r + 20, 0, r + 40);
+                    ctx.strokeStyle = "rgba(255,255,255,0.5)";
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        });
+
+        // --- Run ---
+        Render.run(render);
+        const runner = Runner.create();
+        Runner.run(runner, engine);
+
+        // --- Resize ---
+        window.addEventListener('resize', function () {
+            render.canvas.width = window.innerWidth;
+            render.canvas.height = window.innerHeight;
+            Composite.remove(engine.world, walls);
+            walls = createWalls();
+            Composite.add(engine.world, walls);
+        });
+
+    </script>
+</body>
+
+</html>
